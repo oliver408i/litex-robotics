@@ -34,7 +34,13 @@ COMMON_OBJS = lcd.o log.o
 
 OBJECTS = main.o crt0.o $(COMMON_OBJS)
 
-all: radar_lcd.bin
+all: radar_lcd.bin radar_lcd.fbi
+
+# Flash Boot Image: <length><crc32><image>, little-endian -- what the BIOS's
+# flashboot() checks at FLASH_BOOT_ADDRESS before copying to main_ram. Flash
+# it at the offset radar_lcd.py documents (0x700000).
+%.fbi: %.bin
+	python3 $(SOC_DIRECTORY)/software/crcfbigen.py $< -o $@ --fbi --little
 
 %.bin: %.elf
 	$(OBJCOPY) -O binary $< $@
@@ -68,6 +74,6 @@ VPATH = $(BIOS_DIRECTORY):$(CPU_DIRECTORY):$(COMMON_DIR)
 	$(assemble)
 
 clean:
-	$(RM) $(OBJECTS) radar_lcd.elf radar_lcd.bin radar_lcd.elf.map .*~ *~
+	$(RM) $(OBJECTS) radar_lcd.elf radar_lcd.bin radar_lcd.fbi radar_lcd.elf.map .*~ *~
 
 .PHONY: all clean

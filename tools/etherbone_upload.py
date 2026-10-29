@@ -48,6 +48,7 @@ from litex.tools.litex_client import RemoteClient
 
 BURST = 255                      # Etherbone protocol maximum, in 32-bit words
 SRAM_TRAP = (0x10000000, 0x10002000)
+EVICT_BYTES = 4 * 8192           # 4x the L2 every i9 build uses (base.py l2_size)
 
 
 def main() -> int:
@@ -95,6 +96,17 @@ def main() -> int:
             if args.pace:
                 time.sleep(args.pace)
         dt = time.time() - t0
+        # Push the tail of the upload out of LiteX's Wishbone-side L2 into
+        # SDRAM. Etherbone writes land in that write-back cache; VexiiRiscv
+        # reads SDRAM through its own LiteDRAM port and never sees it, so the
+        # BIOS `crc` (and `flash_write`) read whatever the last L2_SIZE bytes
+        # overwrote -- measured 2026-10-28: a 10848 B upload read back right
+        # for exactly the first 10848 - 8192 bytes. Reading EVICT_BYTES of
+        # other SDRAM over the same bus evicts every dirty line. Harmless on
+        # VexRiscv, which goes through the same L2 as Etherbone.
+        evict_at = (args.addr + len(data) + 0xfff) & ~0xfff
+        for i in range(0, EVICT_BYTES // 4, burst):
+            bus.read(evict_at + 4 * i, length=min(burst, EVICT_BYTES // 4 - i))
     finally:
         bus.close()
 

@@ -44,6 +44,7 @@ from litex.gen import *
 
 from litex_boards.platforms import colorlight_i5
 from litex.build.io import DDROutput
+from litex.build.yosys_wrapper import YosysWrapper
 from litex.soc.cores.clock import ECP5PLL
 from litex.soc.integration.soc_core import SoCCore
 from litex.soc.integration.builder import Builder
@@ -355,9 +356,31 @@ def eth_kwargs(args):
     )
 
 
+def _speed_up_toolchain(toolchain):
+    """Measured 2026-10-28 on radar_lcd (vexii-superscalar, 59% of the 45F),
+    stock flow ~8 min: yosys 178 s, place ~93 s, route ~214 s.
+
+    * yosys: synth_ecp5's final `check` step starts with `autoname`, which only
+      makes up readable net names and took 82 s -- 46% of synthesis. Run
+      synth_ecp5 up to that step, then the step's other commands. 178 -> 86 s.
+    * nextpnr: --parallel-refine replaces the single-threaded annealing refine
+      (~65 -> ~20 s). Router2 was tried and does NOT converge on this design
+      (overuse climbs again after ~16 iterations), so router1 stays, and it is
+      single-threaded -- that ~3.5 min is the floor that is left.
+    """
+    toolchain._yosys_template = [
+        "synth_{target} {synth_opts} -top {build_name} -run begin:check\n"
+        "hierarchy -check\nstat\ncheck -noinit\nblackbox =A:whitebox"
+        if line.startswith("synth_{target}") else line
+        for line in YosysWrapper._default_template
+    ]
+    toolchain._pnr_opts += f" --threads {os.cpu_count() or 1} --parallel-refine"
+
+
 def run_build(soc, args, parser):
     builder = Builder(soc, **parser.builder_argdict)
     if args.build:
+        _speed_up_toolchain(soc.platform.toolchain)
         builder.build(**parser.toolchain_argdict)
 
     if getattr(args, "flash", False):

@@ -3,8 +3,8 @@
  *
  * Board-agnostic like rv32_test -- depends on nothing but the CPU, UART,
  * timer0 and main_ram, so it runs on whatever target BUILD_DIR points at.
- * This exists to settle a specific question (docs/next-radar.md's DPU
- * thread): is a CSR-mapped hardware butterfly accelerator actually needed to
+ * This exists to settle a specific question for the radar display
+ * (software/radar_lcd): is a CSR-mapped hardware butterfly accelerator actually needed to
  * get a live spectrum on the LCD, or does software already clear the frame
  * budget by a wide margin? Runs 64..1024-point FFTs back to back and prints
  * cycles/us for each, plus an exact correctness check (impulse in -> flat

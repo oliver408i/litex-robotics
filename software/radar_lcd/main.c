@@ -1,6 +1,6 @@
 /* Live Doppler spectrum + waterfall on the LCD -- no host, no network required.
  *
- * The on-board half of next-radar.md's DPU thread. gateware/adc_cpu.py times
+ * The on-board end of the CDM324 radar chain. gateware/adc_cpu.py times
  * MCP3008 samples in hardware (jitter-free) and exposes them as CSRs; this
  * firmware polls them, runs the fixed-point FFT from software/common/fft_q15.h,
  * and draws straight to the ST7796S panel with software/common/lcd.c's engine
@@ -17,13 +17,12 @@
  * redesign.
  *
  * Window size is 1024 samples -- at 20 ksps that's 51.2ms, same bin spacing
- * tools/adc_scope.py's own default (20000/1024 ~= 19.53 Hz/bin, matching the
- * "1024-pt FFT at 20 ksps -> 19.5 Hz bins" note in next-radar.md) and it
+ * tools/adc_scope.py's own default (20000/1024 ~= 19.53 Hz/bin) and it
  * dominates the frame budget (the FFT itself measured 5.84ms on VexRiscv in
  * software/fft_bench -- comfortably inside the 51ms window).
  *
  * **Every column is redrawn in full every frame**, not diffed against the
- * previous frame -- see git history/next-radar.md for why an earlier
+ * previous frame -- see git history for why an earlier
  * per-column diff (tracked in a too-small uint8_t) could get stuck with stale
  * pixels. A full redraw of the live-bar region plus one bulk DMA blit of the
  * whole waterfall both cost low milliseconds, a rounding error against the
@@ -59,10 +58,18 @@
  * literal 64/7.5. */
 #define FREQ_BINS     60
 #define FREQ_Y_PX     8
-/* Both in milli-Hz (x1000), to keep this integer -- no FPU on this core, see
- * next-radar.md, and fixed-point is already the house style (fft_q15.h). */
-#define HZ_PER_BIN_MHZ  (20000000u / WIN)           /* 19531 (19.53125 Hz/bin) */
-#define HZ_PER_MS_MHZ   160940u                      /* 160.94 Hz per m/s, next-radar.md */
+/* Both in milli-Hz (x1000), to keep this integer -- no FPU on this core, and
+ * fixed-point is already the house style (fft_q15.h).
+ *
+ * The sample rate comes from the build, not a literal 20000: it is sys /
+ * ADC_CPU_DEFAULT_PERIOD, so a target whose sys clock doesn't divide evenly
+ * still gets the right axis. CONFIG_CLOCK_FREQUENCY is the REQUESTED clock,
+ * so this is only as right as the PLL is exact -- keep sys at a frequency
+ * the PLL hits (87.5 MHz does; 90 comes out as 90.625, see radar_lcd.py). */
+#define SAMPLE_RATE_MHZ ((uint32_t)((uint64_t)CONFIG_CLOCK_FREQUENCY * 1000u / ADC_CPU_DEFAULT_PERIOD))
+#define HZ_PER_BIN_MHZ  (SAMPLE_RATE_MHZ / WIN)     /* 19531 (19.53125 Hz/bin) at 20 ksps */
+/* Doppler 2*v*f0/c at the CDM324's 24.125 GHz: 160.94 Hz per m/s. */
+#define HZ_PER_MS_MHZ   160940u
 /* Set to 1 if bin 0 ends up on the physical right instead of left. */
 #define FREQ_Y_REVERSED 0
 
@@ -104,8 +111,8 @@ static uint16_t wf_hist[FREQ_BINS * FREQ_Y_PX][WF_ROWS];
 
 /* ---- ADC window collection -------------------------------------------- */
 
-/* Busy-poll `count` for each new sample: at 20 ksps / 90 MHz there are
- * ~4500 sys clocks between samples, ample margin for a CSR-read loop to
+/* Busy-poll `count` for each new sample: at 20 ksps / 87.5 MHz there are
+ * ~4375 sys clocks between samples, ample margin for a CSR-read loop to
  * never miss an increment. If this call is a bit late starting (the
  * previous frame's FFT+draw ran over), it just picks up whatever `last`
  * already holds and moves on -- costs one window a few samples' timing
@@ -138,8 +145,7 @@ static unsigned ilog2_u32(uint32_t v)
 }
 
 /* Bin magnitude is log2-compressed power, not linear amplitude: the 70 dB
- * swing next-radar.md measured between idle and a close target (Real
- * returns, 2026-09-20) would otherwise be an invisible flat line punctuated
+ * swing measured between idle and a close hand wave (2026-09-20) would otherwise be an invisible flat line punctuated
  * by one spike. MAG_MAX/MAG_FLOOR measured on hardware, not derived
  * constants -- the old MAG_MAX=24 clipped real targets, which were
  * indistinguishable from idle until raised. Same squelch idea as
@@ -163,7 +169,7 @@ static unsigned ilog2_u32(uint32_t v)
 
 /* Non-coherent integration: an exponential moving average of each bin's raw
  * power across consecutive FFT windows, BEFORE the log2 compression below.
- * Return amplitude falls as 1/r^4 (next-radar.md), so a distant target's
+ * Return power falls as 1/r^4 (radar equation), so a distant target's
  * power can sit only barely above the single-frame noise floor -- but noise
  * is uncorrelated frame to frame while a real target's power is not, so
  * averaging pulls the noise estimate down while a persistent weak target
@@ -223,8 +229,7 @@ static unsigned mag_above_floor(unsigned mag)
 }
 
 /* Single-hue dark->light ramp, same convention as tools/adc_scope.py's
- * waterfall ("Colour: single-hue dark->light ramp, not rainbow", next-radar.md)
- * -- brightness alone encodes magnitude, nothing to misread as hue. `eff` is
+ * waterfall -- brightness alone encodes magnitude, nothing to misread as hue. `eff` is
  * post-floor (0..EFF_MAX): 0 is background now that the floor is squelched,
  * so there's no more "dim floor colour" to confuse with real signal. */
 static uint16_t color_for_mag(unsigned eff)
@@ -328,8 +333,13 @@ int main(void)
     lcd_fill_rect(0, 0, LCD_WIDTH, LCD_HEIGHT, COLOR_BG);
     draw_ticks();
 
+    /* Tap builds (radar_lcd.py with Ethernet) have no channel/enable here --
+     * the UDP streamer owns them, resets to channel 0 enabled, and the host
+     * may retune them with tools/adc_stream_ctl.py. */
+#ifdef CSR_ADC_CPU_ENABLE_ADDR
     adc_cpu_channel_write(0);
     adc_cpu_enable_write(1);
+#endif
 
     for (;;) {
         collect_window();

@@ -1,18 +1,30 @@
 #!/usr/bin/env python3
 """Colorlight i9 SoC: ADC Doppler capture + on-board FFT + live spectrum on
-the ST7796S LCD. No host needed -- this is the "DPU" end of next-radar.md's
-long-running thread, now that software/fft_bench proved a plain fixed-point
-FFT on vexii-superscalar clears the LCD's frame budget with room to spare
-(docs/next-radar.md, 2026-10-09: 3.14ms for a full 1024-point FFT against a
-20-50ms refresh budget).
+the ST7796S LCD. No host needed: software/fft_bench measured a plain
+fixed-point FFT on vexii-superscalar at 3.14ms for 1024 points (2026-10-09),
+against a 51ms collection window, so no FFT gateware is needed.
 
-ADC sampling is gateware/adc_cpu.py's AdcCpuSampler, NOT adc_stream.py's
-ADCStreamer -- that one hangs a UDP port off the Etherbone core and exists to
-feed a *host* over the network. This one exposes the hardware-timed sample and
-a free-running counter as CSRs for firmware to poll directly; no Ethernet is
-required for the capture path. Etherbone stays on by default anyway, for the
-same reason lcd.py keeps it: an image meant to live in flash with no network
-path back in has no recovery but the probe.
+The same samples also go out over UDP, so tools/adc_scope.py on a laptop
+works alongside the panel. One MCP3008Sampler, two sinks: adc_stream.py's
+ADCStreamer owns the pins and packetizes to UDP port 5005 (broadcast by
+default -- plug the board straight into a laptop and it just arrives), and
+gateware/adc_cpu.py taps that sampler's output as last/count CSRs for the
+firmware. Channel, rate, enable and destination are the streamer's CSRs, so
+tools/adc_stream_ctl.py (with --csr-csv build/radar_lcd/csr.csv) changes them
+for both at once. The firmware's frequency axis assumes the build-time rate.
+
+Standalone boot: the BIOS tries serial boot briefly, then boots firmware from
+SPI flash at offset 0x700000 (FLASH_BOOT_ADDRESS) -- above the bitstream and
+clear of the DOOM WAD at 0x200000..0x6002F4. Flash both halves:
+
+    make -C software/radar_lcd BUILD_DIR=../../build/radar_lcd   # -> radar_lcd.fbi
+    tools/i9_flash_bitstream.sh build/radar_lcd/gateware/colorlight_i5.bit
+    tools/i9_flash_bitstream.sh software/radar_lcd/radar_lcd.fbi 0x700000
+
+socboot.py --kernel still overrides it for development (serial boot wins).
+
+With --no-etherbone there is no streamer; adc_cpu falls back to owning the
+pins itself, and the display works the same.
 
     .venv/bin/python targets/colorlight_i9/radar_lcd.py --build --load --eth-phy 1
 
@@ -30,11 +42,17 @@ from base import BaseSoC, make_parser, run_build, add_eth_arguments, eth_kwargs
 
 from gateware.soc_features import add_lcd_touch, add_eth, COLORLIGHT_I9_LCD_PINS
 from gateware.adc_cpu import add_adc_cpu
+from gateware.adc_stream import add_adc_stream
+
+
+# Where radar_lcd.fbi lives in SPI flash; see the module docstring.
+FIRMWARE_FLASH_OFFSET = 0x700000
 
 
 class RadarLCDSoC(BaseSoC):
-    def __init__(self, sys_clk_freq=90e6, sdram_rate="1:2", lcd_spi_clk_freq=185e6,
-                 adc_sclk_freq=1e6, adc_sample_rate=20e3, eth=None, **kwargs):
+    def __init__(self, sys_clk_freq=87.5e6, sdram_rate="1:2", lcd_spi_clk_freq=185e6,
+                 adc_sclk_freq=1e6, adc_sample_rate=20e3,
+                 adc_dest_ip="255.255.255.255", adc_udp_port=5005, eth=None, **kwargs):
         super().__init__(
             sys_clk_freq   = sys_clk_freq,
             sdram_rate     = sdram_rate,
@@ -44,9 +62,16 @@ class RadarLCDSoC(BaseSoC):
             **kwargs,
         )
         add_lcd_touch(self, lcd_spi_clk_freq, pins=COLORLIGHT_I9_LCD_PINS)
-        add_adc_cpu(self, sclk_freq=adc_sclk_freq, sample_rate=adc_sample_rate)
+        sampler = None
         if eth is not None and eth["with_etherbone"]:
             add_eth(self, **eth)
+            stream = add_adc_stream(self, sclk_freq=adc_sclk_freq, sample_rate=adc_sample_rate,
+                                    dest_ip=adc_dest_ip, udp_port=adc_udp_port)
+            sampler = stream.sampler
+        add_adc_cpu(self, sclk_freq=adc_sclk_freq, sample_rate=adc_sample_rate,
+                    sampler=sampler)
+        self.add_constant("FLASH_BOOT_ADDRESS",
+                          self.bus.regions["spiflash"].origin + FIRMWARE_FLASH_OFFSET)
 
 
 def main():
@@ -56,9 +81,12 @@ def main():
     parser = make_parser(description="Colorlight i9 SoC: radar FFT + live spectrum on the LCD.",
                          default_cpu="vexii-superscalar")
     add_eth_arguments(parser)
-    # 90 MHz sys / 181 MHz SDRAM / 92.5 MHz SCK -- same numbers lcd.py measured
-    # on hardware; see that module's docstring for the sweep.
-    parser.set_defaults(sys_clk_freq=90e6)
+    # sys stays at base.py's 87.5 MHz (SDRAM 175, half rate), NOT lcd.py's 90:
+    # the ADC sample divisor is computed from the requested sys clock, and the
+    # PLL turns a 90 MHz request into 90.625, which made the real sample rate
+    # 20,139 sps against the firmware's 20,000 (velocity axis 0.7% low). 87.5
+    # is exact. LCD: 185 MHz requested -> 183.3 from its own PLL -> SCK 91.7 MHz,
+    # under the ~100 MHz panel wall (lcd.py docstring).
     parser.add_target_argument("--lcd-spi-clk-freq", default=185e6, type=float,
                                help="LCD engine SPI core clock (Hz). SCK = this / 2. "
                                     "Do not raise past ~200 MHz -- the ST7796S panel "
@@ -68,7 +96,14 @@ def main():
     parser.add_target_argument("--adc-sample-rate", default=20e3, type=float,
                                help="ADC sample rate reset value (Hz), realised as an "
                                     "integer divisor of sys. Runtime-changeable over "
-                                    "Etherbone (same CSRs adc_stream_ctl.py's pattern uses).")
+                                    "Etherbone with tools/adc_stream_ctl.py, but the LCD's "
+                                    "frequency axis is fixed at this value.")
+    parser.add_target_argument("--adc-dest-ip", default="255.255.255.255",
+                               help="UDP stream destination. Broadcast by default, so a "
+                                    "laptop on a direct cable receives it with no setup. "
+                                    "Re-pointable at runtime: adc_stream_ctl.py --dest-ip/--auto.")
+    parser.add_target_argument("--adc-udp-port", default=5005, type=lambda x: int(x, 0),
+                               help="UDP stream destination port. Not 1234 (Etherbone).")
     args = parser.parse_args()
 
     soc = RadarLCDSoC(
@@ -77,6 +112,8 @@ def main():
         lcd_spi_clk_freq = args.lcd_spi_clk_freq,
         adc_sclk_freq    = args.adc_sclk_freq,
         adc_sample_rate  = args.adc_sample_rate,
+        adc_dest_ip      = args.adc_dest_ip,
+        adc_udp_port     = args.adc_udp_port,
         eth              = eth_kwargs(args),
         **parser.soc_argdict,
     )
