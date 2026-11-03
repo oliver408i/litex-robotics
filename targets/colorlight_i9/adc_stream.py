@@ -39,8 +39,8 @@ the stream: they are two UDP ports on the same core.
 
 **The sample rate the host reports is the truth.** `--adc-sample-rate` picks a
 divisor off the sys clock, so the achieved rate is `sys_clk_freq // period`, not
-necessarily the number asked for. (At the 87.5 MHz default, 20 ksps is exact:
-period 4375.) Every packet carries both `period` and
+necessarily the number asked for. (At the 90.625 MHz default, 20 ksps comes out as 20,001.1
+sps: period 4531.) Every packet carries both `period` and
 `sys_clk_freq` and the receiver prints the quotient; do not assume the CLI
 value when the frequency axis matters.
 
@@ -56,7 +56,7 @@ from gateware.soc_features import add_eth
 
 
 class AdcStreamSoC(BaseSoC):
-    def __init__(self, sys_clk_freq=87.5e6, sdram_rate="1:2",
+    def __init__(self, sys_clk_freq=90.625e6, sdram_rate="1:2",
                  adc_sclk_freq=1e6, sample_rate=20e3, samples_per_packet=512,
                  dest_ip="255.255.255.255", udp_port=5005, eth=None, **kwargs):
         super().__init__(sys_clk_freq=sys_clk_freq, sdram_rate=sdram_rate, **kwargs)

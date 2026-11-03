@@ -65,7 +65,7 @@
  * ADC_CPU_DEFAULT_PERIOD, so a target whose sys clock doesn't divide evenly
  * still gets the right axis. CONFIG_CLOCK_FREQUENCY is the REQUESTED clock,
  * so this is only as right as the PLL is exact -- keep sys at a frequency
- * the PLL hits (87.5 MHz does; 90 comes out as 90.625, see radar_lcd.py). */
+ * the PLL hits (90.625 MHz does; "90" comes out as 90.625, see base.py). */
 #define SAMPLE_RATE_MHZ ((uint32_t)((uint64_t)CONFIG_CLOCK_FREQUENCY * 1000u / ADC_CPU_DEFAULT_PERIOD))
 #define HZ_PER_BIN_MHZ  (SAMPLE_RATE_MHZ / WIN)     /* 19531 (19.53125 Hz/bin) at 20 ksps */
 /* Doppler 2*v*f0/c at the CDM324's 24.125 GHz: 160.94 Hz per m/s. */
@@ -111,8 +111,8 @@ static uint16_t wf_hist[FREQ_BINS * FREQ_Y_PX][WF_ROWS];
 
 /* ---- ADC window collection -------------------------------------------- */
 
-/* Busy-poll `count` for each new sample: at 20 ksps / 87.5 MHz there are
- * ~4375 sys clocks between samples, ample margin for a CSR-read loop to
+/* Busy-poll `count` for each new sample: at 20 ksps / 90.625 MHz there are
+ * ~4531 sys clocks between samples, ample margin for a CSR-read loop to
  * never miss an increment. If this call is a bit late starting (the
  * previous frame's FFT+draw ran over), it just picks up whatever `last`
  * already holds and moves on -- costs one window a few samples' timing

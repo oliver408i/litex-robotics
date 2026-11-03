@@ -11,8 +11,8 @@ so the rate generator is the exact same hardware-timed core adc_stream.py
 uses, `MCP3008Sampler`, reused unchanged. What's different is the sink: no
 FIFO, no packetizer, just a free-running `count` CSR the CPU polls. `count`
 incrementing is the "new sample" edge; `last` holds the sample itself. A CPU
-busy-polling `count` at 20 ksps has ~4375 sys clocks between samples at
-87.5 MHz -- ample margin to notice every increment without an interrupt.
+busy-polling `count` at 20 ksps has ~4531 sys clocks between samples at
+90.625 MHz -- ample margin to notice every increment without an interrupt.
 
 Two modes. Standalone (`add_adc_cpu(soc)`): owns the MCP3008 pins and its own
 sampler, with enable/channel/period CSRs. Tap (`add_adc_cpu(soc,

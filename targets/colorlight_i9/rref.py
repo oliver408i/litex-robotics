@@ -20,7 +20,7 @@ from gateware.soc_features import add_eth
 
 
 class RREFSoC(BaseSoC):
-    def __init__(self, sys_clk_freq=87.5e6, sdram_rate="1:2", eth=None, **kwargs):
+    def __init__(self, sys_clk_freq=90.625e6, sdram_rate="1:2", eth=None, **kwargs):
         super().__init__(sys_clk_freq=sys_clk_freq, sdram_rate=sdram_rate, **kwargs)
 
         # Ports 0-3 stay the CSR gpio ports; the engine takes out 4-5 and in 4.

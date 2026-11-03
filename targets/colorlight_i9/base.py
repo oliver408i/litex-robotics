@@ -118,7 +118,7 @@ class BaseSoC(SoCCore):
     Deliberately plain: this is the substrate the board's bring-up runs on, and
     every feature added to it should be added knowingly.
     """
-    def __init__(self, sys_clk_freq=87.5e6,
+    def __init__(self, sys_clk_freq=90.625e6,
                  sdram_rate="1:2",
                  with_sdram=True,
                  with_spi_flash=True,
@@ -225,26 +225,37 @@ def make_parser(description, default_cpu="vexriscv"):
     from litex.build.parser import LiteXArgumentParser
     parser = LiteXArgumentParser(platform=colorlight_i5.Platform, description=description)
     parser.set_defaults(uart_baudrate=115200)
-    # 87.5 MHz, half-rate SDRAM (175 MHz). Every part of this is measured.
+    # 90.625 MHz, half-rate SDRAM (181.25 MHz). Every part of this is measured.
     #
     # It must be a frequency the PLL hits EXACTLY, because LiteX derives the
     # UART divisor -- and this project's ADC sample rate -- from the REQUESTED
     # value, not the achieved one. In half-rate the PLL has to produce sys AND
-    # 2*sys, which is a harder constraint than it looks: 90 MHz comes out as
-    # 90.62/181.25 (0.7% high), while 87.5 -> 87.50/175.00 and 93.75 ->
-    # 93.75/187.50 land exactly. The old 48e6 default was never 48 either --
-    # it was 47.73 (VCO 525/11). That is why this is 87.5 and not a round 90.
+    # 2*sys from 25 MHz: asking for "90" silently gives 90.625/181.25, so ask for
+    # 90.625. Other exact points: 87.5/175 and 93.75/187.5. The old 48e6 default
+    # was never 48 either -- it was 47.73 (VCO 525/11).
+    #
+    # Why not 87.5 (the default until 2026-11-02): an 87.5 radar_lcd image could
+    # not initialise the SDRAM from a COLD power-up -- BIOS memtest 100% data
+    # errors, reads all zeros, no flash boot. The BIOS init's mode-register write
+    # on DFI phase 0 never reached the chip; the same write on phase 1 did. Cause:
+    # LiteDRAM's DFII injector drove the command pins combinationally from the CSR
+    # strobe, a long sys->sys2x path with half a sys period on one phase. It hid
+    # for weeks because the chip keeps its mode register across FPGA reloads, so
+    # any image loaded after a working one inherited a good MR. Fixed at the root
+    # by patches/litedram-dfii-registered-injector.patch; 90.625 is the clock that
+    # was cold-boot-verified first. JTAG loads and --refresh CANNOT test this --
+    # only a real power cycle (or `sdram_mr_write 0 0x31` from another image,
+    # which poisons the MR the same way) does.
     #
     # nextpnr reports FAIL here as it does at every frequency this board has
     # ever run at; it times the -6 worst-case corner and is ~70% pessimistic
     # against this bench. The hardware sweep in README.md is the evidence:
     # 50 / 60 / 70 / 80 / 87.5 / 93.75 MHz all pass the BIOS memtest and
-    # 96.875 does not. 93.75 is exact and passes too, but sits only 3 MHz under
-    # a MEASURED cliff; 87.5 keeps 9 MHz of margin for a rounding error's worth
-    # of speed.
-    parser.add_target_argument("--sys-clk-freq", default=87.5e6, type=float,
-                               help="System clock (Hz). Default 87.5e6 -- exactly "
-                                    "achievable with the half-rate PLL, and 9 MHz "
+    # 96.875 does not (that sweep was all warm reloads -- see above). 90.625
+    # keeps ~6 MHz of margin under the cliff.
+    parser.add_target_argument("--sys-clk-freq", default=90.625e6, type=float,
+                               help="System clock (Hz). Default 90.625e6 -- exactly "
+                                    "achievable with the half-rate PLL, and ~6 MHz "
                                     "below the 96.875 MHz cliff measured on hardware. "
                                     "nextpnr will call this a timing failure; see README.")
     # HALF RATE IS THE DEFAULT, and this is not a performance choice -- the

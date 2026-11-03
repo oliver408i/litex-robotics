@@ -51,7 +51,7 @@ with schemdraw.Drawing(file=OUT, show=False) as d:
         "Colorlight i9  ·  ECP5 LFE5U-45F", halign="left", fontsize=13)
 
     # --- top row ---
-    crg = box(d, 1, 12, 6.5, 15.5, "CRG\n2 × ECP5 PLL\nsys 87.5 MHz\nsys2x 175 · spi 183 MHz")
+    crg = box(d, 1, 12, 6.5, 15.5, "CRG\n2 × ECP5 PLL\nsys 90.625 MHz\nsys2x 181.25 · spi 183 MHz")
     cpu = box(d, 8, 12, 14, 15.5, "CPU\nVexiiRiscv superscalar\nFFT + drawing")
     eb  = box(d, 16, 12, 20.5, 15.5, "Etherbone\n(Wishbone master)")
     eth = box(d, 23, 12, 29, 15.5, "LiteEth\nMAC / IP / UDP")
@@ -60,7 +60,7 @@ with schemdraw.Drawing(file=OUT, show=False) as d:
     BUS = 10
     d += elm.Line().at((1, BUS)).to((23, BUS)).linewidth(4)
     d += elm.Label().at((1, BUS + 0.45)).label(
-        "Wishbone / CSR bus  (sys 87.5 MHz)", halign="left", fontsize=WS)
+        "Wishbone / CSR bus  (sys 90.625 MHz)", halign="left", fontsize=WS)
 
     wire(d, (mid(cpu[0], cpu[2]), cpu[1]), (mid(cpu[0], cpu[2]), BUS), arrow="<->")
     wire(d, (mid(eb[0], eb[2]), eb[1]), (mid(eb[0], eb[2]), BUS), arrow="<->")
@@ -95,7 +95,7 @@ with schemdraw.Drawing(file=OUT, show=False) as d:
     xprobe = box(d, 10.4, E0, 13.2, E1, "MCU probe\nconsole")
     xlcd   = box(d, 13.9, E0, 19.6, E1, "ST7796S LCD\n320 × 480\n+ FT6336U touch")
     xadc   = box(d, 23, E0, 29, E1, "MCP3008\n10-bit ADC")
-    wire(d, (3, R0), (3, E1), "175 MHz", arrow="<->", loc="bottom")
+    wire(d, (3, R0), (3, E1), "181.25 MHz", arrow="<->", loc="bottom")
     wire(d, (7.7, R0), (7.7, E1), "SPI", arrow="<->", loc="bottom")
     wire(d, (11.8, R0), (11.8, E1), "115200", arrow="<->", loc="bottom")
     wire(d, (15.4, R0), (15.4, E1), "SPI 91.7 MHz", arrow="->", loc="bottom")

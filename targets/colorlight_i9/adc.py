@@ -56,7 +56,7 @@ from gateware.soc_features import add_eth
 
 
 class AdcSoC(BaseSoC):
-    def __init__(self, sys_clk_freq=87.5e6, sdram_rate="1:2",
+    def __init__(self, sys_clk_freq=90.625e6, sdram_rate="1:2",
                  adc_sclk_freq=1e6, adc_interval_ms=10, eth=None, **kwargs):
         super().__init__(sys_clk_freq=sys_clk_freq, sdram_rate=sdram_rate, **kwargs)
 

@@ -184,6 +184,24 @@ else
 fi
 
 # ---------------------------------------------------------------------------
+# 4c. Register LiteDRAM's DFII injector outputs (SDRAM cold-boot init fix)
+# ---------------------------------------------------------------------------
+# Without it the BIOS's mode-register write can miss the SDRAM on half-rate
+# builds, and the board only boots after another image has set the chip up.
+# See the comment in targets/colorlight_i9/base.py next to --sys-clk-freq.
+DFII_PATCH="patches/litedram-dfii-registered-injector.patch"
+DFII_PY="litex-setup/litedram/litedram/dfii.py"
+if grep -q "litedram-dfii-registered-injector" "$DFII_PY" 2>/dev/null; then
+  log "LiteDRAM DFII injector patch already applied"
+elif [ -f "$DFII_PATCH" ]; then
+  log "Applying LiteDRAM DFII injector patch (SDRAM init from cold power-up)"
+  ( cd litex-setup/litedram && git apply "$REPO_ROOT/$DFII_PATCH" ) \
+    || die "LiteDRAM DFII injector patch failed to apply"
+else
+  warn "Patch $DFII_PATCH not found; half-rate SDRAM builds may not cold-boot."
+fi
+
+# ---------------------------------------------------------------------------
 # 5. Python venv + editable installs
 # ---------------------------------------------------------------------------
 if [ ! -d ".venv" ]; then

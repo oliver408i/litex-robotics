@@ -43,7 +43,7 @@ from gateware.soc_features import add_lcd_touch, add_eth, COLORLIGHT_I9_LCD_PINS
 
 
 class LCDSoC(BaseSoC):
-    def __init__(self, sys_clk_freq=90e6, sdram_rate="1:2", lcd_spi_clk_freq=185e6,
+    def __init__(self, sys_clk_freq=90.625e6, sdram_rate="1:2", lcd_spi_clk_freq=185e6,
                  eth=None, **kwargs):
         super().__init__(
             sys_clk_freq = sys_clk_freq,
@@ -69,9 +69,10 @@ def main():
     parser = make_parser(description="Colorlight i9 SoC + ST7796S LCD + FT6336U touch.",
                          default_cpu="vexii-superscalar")
     add_eth_arguments(parser)
-    # 90 MHz sys / 181 MHz SDRAM / 92.5 MHz SCK: all three measured on hardware,
-    # all three reported as timing failures by nextpnr. See the module docstring.
-    parser.set_defaults(sys_clk_freq=90e6)
+    # 90.625 MHz sys / 181.25 MHz SDRAM / 92.5 MHz SCK: all three measured on
+    # hardware, all three reported as timing failures by nextpnr. See the module
+    # docstring. sys is base.py's default now; it used to be requested as 90e6,
+    # which the PLL silently made 90.625 (UART divisor 0.7% off).
     parser.add_target_argument("--lcd-spi-clk-freq", default=185e6, type=float,
                                help="LCD engine SPI core clock (Hz). SCK = this / 2. "
                                     "Default 185 MHz -> 92.5 MHz SCK. Do NOT raise this "

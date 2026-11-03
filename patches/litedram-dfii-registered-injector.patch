@@ -1,0 +1,75 @@
+diff --git a/litedram/dfii.py b/litedram/dfii.py
+index 7bb2d0a..a31f93a 100644
+--- a/litedram/dfii.py
++++ b/litedram/dfii.py
+@@ -34,30 +34,57 @@ class PhaseInjector(Module, AutoCSR):
+ 
+         # # #
+ 
+-        self.comb += [
++        # fpga-mcu patch (patches/litedram-dfii-registered-injector.patch):
++        # the command/enable outputs are REGISTERED, not combinational from
++        # command_issue.re. Combinationally, the path CSR bus -> decode -> re ->
++        # DFII mux -> half-rate PHY phase Case -> sys2x IO register is long, and
++        # one DFI phase only gets half a sys period to make it. On the
++        # Colorlight i9 at 87.5/175 MHz half rate, phase-0 software commands
++        # never reached the SDRAM, so the BIOS's init MRS was lost and the chip
++        # read all zeros from a cold power-up (controller traffic is registered
++        # and was fine). One extra sys cycle of latency on a software command is
++        # harmless: nothing times it, and rddata is captured on rddata_valid.
++        # Registers reset to the idle/NOP encoding (all *_n high) -- a zero
++        # reset would put an MRS (cs/ras/cas/we all low) on the bus.
++        ncs     = len(phase.cs_n)
++        cs_n    = Signal(ncs, reset=2**ncs - 1)
++        we_n    = Signal(reset=1)
++        cas_n   = Signal(reset=1)
++        ras_n   = Signal(reset=1)
++        wrdata_en = Signal()
++        rddata_en = Signal()
++        self.sync += [
+             If(self._command_issue.re,
+                 If(self._command.fields.cs_top,
+-                    phase.cs_n.eq(2), # cs_n=0b10
++                    cs_n.eq(2), # cs_n=0b10
+                 ).Else(
+                     If(self._command.fields.cs_bottom,
+-                        phase.cs_n.eq(1), # cs_n=0b01
++                        cs_n.eq(1), # cs_n=0b01
+                     ).Else(
+-                        phase.cs_n.eq(Replicate(~self._command.fields.cs, len(phase.cs_n))),
++                        cs_n.eq(Replicate(~self._command.fields.cs, ncs)),
+                     ),
+                 ),
+-                phase.we_n.eq(~self._command.fields.we),
+-                phase.cas_n.eq(~self._command.fields.cas),
+-                phase.ras_n.eq(~self._command.fields.ras)
++                we_n.eq(~self._command.fields.we),
++                cas_n.eq(~self._command.fields.cas),
++                ras_n.eq(~self._command.fields.ras)
+             ).Else(
+-                phase.cs_n.eq(Replicate(1, len(phase.cs_n))),
+-                phase.we_n.eq(1),
+-                phase.cas_n.eq(1),
+-                phase.ras_n.eq(1)
++                cs_n.eq(Replicate(1, ncs)),
++                we_n.eq(1),
++                cas_n.eq(1),
++                ras_n.eq(1)
+             ),
++            wrdata_en.eq(self._command_issue.re & self._command.fields.wren),
++            rddata_en.eq(self._command_issue.re & self._command.fields.rden),
++        ]
++        self.comb += [
++            phase.cs_n.eq(cs_n),
++            phase.we_n.eq(we_n),
++            phase.cas_n.eq(cas_n),
++            phase.ras_n.eq(ras_n),
+             phase.address.eq(self._address.storage),
+             phase.bank.eq(self._baddress.storage),
+-            phase.wrdata_en.eq(self._command_issue.re & self._command.fields.wren),
+-            phase.rddata_en.eq(self._command_issue.re & self._command.fields.rden),
++            phase.wrdata_en.eq(wrdata_en),
++            phase.rddata_en.eq(rddata_en),
+             phase.wrdata.eq(self._wrdata.storage),
+             phase.wrdata_mask.eq(0)
+         ]

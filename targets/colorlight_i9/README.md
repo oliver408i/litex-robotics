@@ -555,17 +555,49 @@ Three things worth keeping from that:
   today. Margin bought from an unmodelled corner disappears on a hot day or a
   different die.
 
-**The default is now 90 MHz** (changed 2026-09-19, was 48). It sits between two
-measured passes, 87.5 and 93.75, on this very build; `lcd.py` has run 90/181 on
-hardware since 2026-09-16; and it is exactly achievable, which 48 was not --
-48e6 requested came out as 47.727 MHz (VCO 525/11). If you want more margin on
-both axes, 80 MHz (160 MHz SDRAM, 17 MHz below the cliff) is the conservative
-pick. Do not go past 93.75 without redoing this sweep.
+**The default is 90.625 MHz / 181.25 MHz SDRAM** (2026-11-02; was 87.5/175
+from 2026-09-20, 90 before that, 48 originally). It sits between two measured
+passes, 87.5 and 93.75; `lcd.py` has run exactly this clock since 2026-09-16
+(it asked for "90", which the half-rate PLL turns into 90.625/181.25); and it
+is exactly achievable when asked for by its real value. If you want more margin
+on both axes, 80 MHz (160 MHz SDRAM, 17 MHz below the cliff) is the
+conservative pick. Do not go past 93.75 without redoing this sweep.
+
+### Cold boot: the sweep above could not see it
+
+Every row above was a warm reload: JTAG-load a bitstream onto a board that had
+already been running. That hides an SDRAM init bug. Found 2026-11-02 when the
+flashed 87.5 MHz `radar_lcd` image sat at `litex>` after every power-up:
+
+- BIOS memtest `data errors 524288/524288`, `bus errors 16/256` (SDRAM reads
+  all zeros) -> "Memory initialization failed" -> no flash boot. Gateware still
+  ran (ping, UDP stream), so the board looked half-alive.
+- The SDRAM chip keeps its mode register for as long as it has power, through
+  any number of FPGA reconfigurations. An image whose own init is broken still
+  works if anything before it set the MR, which is why JTAG and `--refresh`
+  testing never caught it.
+- Reproducible without a power cycle: from any working image,
+  `sdram_mr_write 0 0x31` (CL=3) poisons the MR exactly like power-on does.
+- Root cause, isolated over Etherbone on the failing build: PRECHARGE-ALL + MRS
+  sent through DFII **phase 0** (what the BIOS init does) had no effect; the
+  same two commands on **phase 1** fixed the chip. LiteDRAM's `PhaseInjector`
+  drove the command pins combinationally from the CSR write strobe, through the
+  DFII mux and the half-rate PHY's phase select into the sys2x IO register.
+  One phase only gets half a sys period for that path. Controller traffic is
+  registered and short, so normal reads and writes were fine at 175 MHz.
+- Fix: `patches/litedram-dfii-registered-injector.patch` (applied by
+  `setup.sh`) registers the injector outputs. Software commands get one sys
+  cycle later, which nothing depends on.
+
+**Test any flash-boot image with a real power cycle**, or poison the MR first
+as above.
 
 Only exactly-achievable PLL frequencies were used, so requested == actual:
 `VCO = 25 MHz × k` must land in 400–800 MHz, then `sys = VCO / 2d`. This
 matters because LiteX derives the UART divisor from the **requested** frequency
 — the old 48 MHz default was really 47.727 MHz (525/11), a 0.6% error that was
 harmless on the console and out of spec for USB FS (`docs/usb_device.md`), and
-was the main reason to move off it. 90 MHz is exact (VCO 450, ÷5). A
+was the main reason to move off it. In half rate the PLL must make sys and
+2×sys from one VCO: 90.625/181.25 is VCO 725 ÷8/÷4, while a request for 90
+lands on that same 90.625 and leaves the UART divisor 0.7% off. A
 badly-chosen target can be far enough off to break the console.

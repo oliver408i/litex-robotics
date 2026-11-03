@@ -50,7 +50,7 @@ FIRMWARE_FLASH_OFFSET = 0x700000
 
 
 class RadarLCDSoC(BaseSoC):
-    def __init__(self, sys_clk_freq=87.5e6, sdram_rate="1:2", lcd_spi_clk_freq=185e6,
+    def __init__(self, sys_clk_freq=90.625e6, sdram_rate="1:2", lcd_spi_clk_freq=185e6,
                  adc_sclk_freq=1e6, adc_sample_rate=20e3,
                  adc_dest_ip="255.255.255.255", adc_udp_port=5005, eth=None, **kwargs):
         super().__init__(
@@ -81,11 +81,11 @@ def main():
     parser = make_parser(description="Colorlight i9 SoC: radar FFT + live spectrum on the LCD.",
                          default_cpu="vexii-superscalar")
     add_eth_arguments(parser)
-    # sys stays at base.py's 87.5 MHz (SDRAM 175, half rate), NOT lcd.py's 90:
-    # the ADC sample divisor is computed from the requested sys clock, and the
-    # PLL turns a 90 MHz request into 90.625, which made the real sample rate
-    # 20,139 sps against the firmware's 20,000 (velocity axis 0.7% low). 87.5
-    # is exact. LCD: 185 MHz requested -> 183.3 from its own PLL -> SCK 91.7 MHz,
+    # sys is base.py's 90.625 MHz default (SDRAM 181.25, half rate). The
+    # firmware derives its frequency axis from CONFIG_CLOCK_FREQUENCY and the
+    # ADC divisor (4531 -> 20,001 sps) is computed from it, so the requested
+    # clock must be one the PLL hits exactly -- see base.py.
+    # LCD: 185 MHz requested -> 183.3 from its own PLL -> SCK 91.7 MHz,
     # under the ~100 MHz panel wall (lcd.py docstring).
     parser.add_target_argument("--lcd-spi-clk-freq", default=185e6, type=float,
                                help="LCD engine SPI core clock (Hz). SCK = this / 2. "
