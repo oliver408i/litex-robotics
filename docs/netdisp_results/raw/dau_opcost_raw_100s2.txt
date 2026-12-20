@@ -1,0 +1,40 @@
+# tools/dau_opcost.py builds/dispc_raw_100s2/csr.csv 400   (2026-12-05, from the PC, lvnd stopped)
+# N op-6 records per point into fb1; cycles = DAU busy-cycle counter (dau_cycles) delta / dau_ops delta
+N=400 ops per point; cycles at 100 MHz
+kind          w x h   ops   cyc/op  px/op  px/cyc  Mops/s
+FILL            1x1   400       37      1    0.03   2.680
+FILL            4x4   400       78     16    0.21   1.284
+FILL            8x8   400      192     64    0.33   0.520
+FILL          12x16   400      398    192    0.48   0.251
+FILL          16x24   400      615    384    0.62   0.163
+FILL          32x32   400     1125   1024    0.91   0.089
+FILL          64x64   400     4327   4096    0.95   0.023
+FILL         256x16   400     4235   4096    0.97   0.024
+FILL         1024x4   400     4223   4096    0.97   0.024
+FILL_OPA        1x1   400       57      1    0.02   1.757
+FILL_OPA        4x4   400      105     16    0.15   0.951
+FILL_OPA        8x8   400      226     64    0.28   0.443
+FILL_OPA      12x16   400      462    192    0.42   0.217
+FILL_OPA      16x24   400      720    384    0.53   0.139
+FILL_OPA      32x32   400     1285   1024    0.80   0.078
+FILL_OPA      64x64   400     4809   4096    0.85   0.021
+FILL_OPA     256x16   400     5021   4096    0.82   0.020
+FILL_OPA     1024x4   400     5151   4096    0.80   0.019
+FILL_MASK       1x1   400       75      1    0.01   1.331
+FILL_MASK       4x4   400      130     16    0.12   0.769
+FILL_MASK       8x8   400      251     64    0.26   0.399
+FILL_MASK     12x16   400      505    192    0.38   0.198
+FILL_MASK     16x24   400      782    384    0.49   0.128
+FILL_MASK     32x32   400     1367   1024    0.75   0.073
+FILL_MASK     64x64   400     5058   4096    0.81   0.020
+FILL_MASK    256x16   400     5217   4096    0.79   0.019
+FILL_MASK    1024x4   400     5653   4096    0.72   0.018
+COPY            1x1   400       71      1    0.01   1.413
+COPY            4x4   400      142     16    0.11   0.703
+COPY            8x8   400      250     64    0.26   0.400
+COPY          12x16   400      500    192    0.38   0.200
+COPY          16x24   400      738    384    0.52   0.135
+COPY          32x32   400     1282   1024    0.80   0.078
+COPY          64x64   400     4816   4096    0.85   0.021
+COPY         256x16   400     5179   4096    0.79   0.019
+COPY         1024x4   400     5312   4096    0.77   0.019

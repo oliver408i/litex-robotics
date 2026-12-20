@@ -1,0 +1,21 @@
+scene                          n   fps period render  wait  send credit  idle reply     kB  drec full short norep  cpus / MHz(cpu's cluster)
+Empty screen                 180  60.1   16.8    0.8  15.0   0.1   0.00   0.1  33.5      2   105    3     0     0  {1: 30, 2: 16, 4: 58, 5: 76} {1600: 180}
+Moving wallpaper             178  59.1   16.8    1.9   6.8   7.6   0.00   0.1  25.9   1248     0    0     0     0  {0: 69, 1: 11, 2: 35, 3: 63} {1600: 178}
+Single rectangle             179  59.9   16.8    0.1  16.6   0.0   0.00   0.0  33.6      0     1    0     0     0  {0: 71, 1: 32, 3: 76} {1600: 179}
+Multiple rectangles          179  59.5   16.8    0.8  15.8   0.0   0.00   0.1  33.6      0     9    3     0     1  {0: 93, 1: 86} {1600: 179}
+Multiple RGB images          178  59.5   16.6    1.4   4.3   4.0   0.00   7.4  29.3    173    24    0     0     0  {0: 4, 1: 136, 2: 38} {1600: 178}
+Multiple ARGB images         179  59.5   16.5    2.8   2.4   4.5   0.00   6.4  28.8    173    24    0     0     0  {0: 112, 1: 56, 2: 6, 3: 5} {1600: 179}
+Rotated ARGB images          172  57.8   16.7    3.4   0.0   2.0   0.00   9.3  31.3     84    15    3     0     1  {1: 66, 2: 1, 3: 105} {1600: 172}
+Multiple labels              179  59.4   16.8    5.3   8.2   0.9   0.84   1.4  32.6      5   264    0     0     0  {0: 21, 1: 49, 2: 108, 3: 1} {1600: 179}
+Screen sized text            296  59.3   16.7    5.0   3.6   7.7   0.00   0.1  25.8   1248     0    0     0     0  {0: 27, 1: 91, 2: 42, 3: 16, 4: 19, 5: 101} {1600: 296}
+Multiple arcs                165  54.9   16.3    2.4   0.0  10.0   0.00   3.6  22.1    392   152    3     0     0  {0: 109, 1: 43, 2: 13} {1600: 165}
+Containers                   134  44.8   16.6    0.9   0.0   1.1   0.00  14.4  29.4     67     4    0     0     0  {0: 64, 1: 20, 2: 44, 3: 6} {1600: 134}
+Containers with overlay      178  59.7   16.3    4.1   0.2   3.8   0.00   7.2  29.0    270   155    0     0     0  {0: 10, 1: 19, 3: 149} {1600: 178}
+Containers with opa          125  41.7   17.5    1.3   0.0   1.2   0.00  13.9  28.9     67     5    0     0     0  {0: 91, 1: 2, 2: 18, 3: 14} {1600: 125}
+Containers with opa_layer    122  40.7   18.4    1.7   0.0   1.2   0.00  13.5  29.2     67     5    0     0     0  {0: 79, 1: 13, 3: 30} {1600: 122}
+Containers with scrolling    258  51.8   16.2    3.8   0.0   7.2   0.00   4.4  25.2    527   122    9     0     0  {0: 15, 4: 2, 5: 148, 6: 93} {1600: 258}
+Widgets demo                1124  56.2   17.0    7.2   0.0   7.7   0.00   1.8  24.2   1248     0    6     0     2  {0: 25, 1: 62, 2: 333, 3: 329, 4: 137, 6: 62, 7: 176} {1600: 1124}
+(after)                       32   7.5   32.9    1.1   0.0   0.3   0.00  31.5 121.6     13    22    0     0     1  {0: 8, 1: 12, 3: 4, 4: 4, 5: 4} {1600: 32}
+(medians in ms; period = FLIP-to-FLIP; render = RENDER_START..last flush_cb; wait = for f-2's reply; send = patches+records+FLIP; idle = FLIP sent..next RENDER_START; reply = FLIP sent..its reply)
+short/missing replies: f612 Multiple rectangles no reply, f1147 Rotated ARGB images no reply, f3067 Widgets demo no reply, f3140 Widgets demo no reply, f3857 (after) no reply
+timeouts: {(7, 1750): 1, (7, 2506): 1, (7, 2541): 1, (7, 2645): 1}

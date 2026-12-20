@@ -1,0 +1,18 @@
+# counters before
+15:28:37 rx_packets=112470029 rx_dropped=377 rx_bad=0 dau_cmds=7516648 dau_done=7516648 dau_level=0 mux_collisions=0 dau_ops=7516648 dau_cycles=748284780
+# control soak: soak2.sh 15 fills -m fills -c -E   (dispc_raw_100s2, same lvnd)
+pass 1 23:29:54: All scenes avg.,15%, 52, 14, 6, 8 | 3 short/lost frame replies (0 flip timeouts) |  | temp 43000
+pass 2 23:31:08: All scenes avg.,15%, 52, 14, 6, 8 | 4 short/lost frame replies (0 flip timeouts) |  | temp 44000
+pass 3 23:32:21: All scenes avg.,13%, 54, 13, 5, 8 | 2 short/lost frame replies (0 flip timeouts) |  | temp 44000
+pass 4 23:33:34: All scenes avg.,15%, 52, 14, 6, 8 | 2 short/lost frame replies (0 flip timeouts) |  | temp 44000
+pass 5 23:34:48: All scenes avg.,14%, 55, 12, 5, 7 | 4 short/lost frame replies (0 flip timeouts) |  | temp 44000
+pass 6 23:36:01: All scenes avg.,13%, 55, 12, 5, 7 | 3 short/lost frame replies (0 flip timeouts) |  | temp 44000
+pass 7 23:37:14: All scenes avg.,14%, 55, 12, 5, 7 | 0 short/lost frame replies (0 flip timeouts) |  | temp 44000
+pass 8 23:38:28: All scenes avg.,14%, 54, 13, 6, 7 | 2 short/lost frame replies (0 flip timeouts) |  | temp 44000
+pass 9 23:39:41: All scenes avg.,13%, 54, 12, 5, 7 | 1 short/lost frame replies (0 flip timeouts) |  | temp 44000
+pass 10 23:40:54: All scenes avg.,13%, 54, 12, 5, 7 | 8 short/lost frame replies (0 flip timeouts) |  | temp 44000
+pass 11 23:42:07: All scenes avg.,13%, 54, 12, 5, 7 | 2 short/lost frame replies (0 flip timeouts) |  | temp 44000
+pass 12 23:43:21: All scenes avg.,14%, 52, 14, 6, 8 | 5 short/lost frame replies (0 flip timeouts) |  | temp 44000
+pass 13 23:44:34: All scenes avg.,14%, 55, 12, 5, 7 | 2 short/lost frame replies (0 flip timeouts) |  | temp 44000
+# counters after
+15:44:34 rx_packets=150179174 rx_dropped=377 rx_bad=0 dau_cmds=8279284 dau_done=8279284 dau_level=0 mux_collisions=0 dau_ops=8279284 dau_cycles=4153523247

@@ -1,0 +1,6 @@
+03:01:45
+rx_errors 171
+rx_crc_errors 156
+rx_dropped 3
+rx_packets 235417
+tx_dropped 12

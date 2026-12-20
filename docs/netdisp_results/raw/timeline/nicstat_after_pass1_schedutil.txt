@@ -1,0 +1,34 @@
+02:54:11
+  end1: 16073892  212818  152    3    0   140          0         0 124864838987 155784462    0   12    0     0       0          0
+collisions
+multicast
+rx_bytes
+rx_compressed
+rx_crc_errors
+rx_dropped
+rx_errors
+rx_fifo_errors
+rx_frame_errors
+rx_length_errors
+rx_missed_errors
+rx_nohandler
+rx_over_errors
+rx_packets
+tx_aborted_errors
+tx_bytes
+tx_carrier_errors
+tx_compressed
+tx_dropped
+tx_errors
+tx_fifo_errors
+tx_heartbeat_errors
+tx_packets
+tx_window_errors
+rx_errors 152
+rx_frame_errors 0
+rx_crc_errors 140
+rx_length_errors 0
+rx_dropped 3
+rx_missed_errors 0
+rx_over_errors 0
+rx_fifo_errors 0

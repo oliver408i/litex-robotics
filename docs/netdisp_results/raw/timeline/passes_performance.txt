@@ -1,0 +1,5 @@
+pass 1 03:03:45: All scenes avg.,8%, 58, 9, 1, 8 | Screen sized text, 19%, 59, 14, 4, 10 | 8 short/lost frame replies (0 flip timeouts) | crc +1 rxerr +4 | temp 44000
+pass 2 03:04:58: All scenes avg.,8%, 58, 10, 2, 8 | Screen sized text, 18%, 60, 13, 5, 8 | 6 short/lost frame replies (0 flip timeouts) | crc +1 rxerr +1 | temp 45000
+pass 3 03:06:12: All scenes avg.,8%, 58, 9, 2, 7 | Screen sized text, 20%, 59, 15, 5, 10 | 4 short/lost frame replies (0 flip timeouts) | crc +1 rxerr +1 | temp 46000
+pass 4 03:07:25: All scenes avg.,8%, 58, 9, 2, 7 | Screen sized text, 18%, 61, 12, 5, 7 | 9 short/lost frame replies (0 flip timeouts) | crc +5 rxerr +5 | temp 45000
+pass 5 03:08:38: All scenes avg.,8%, 58, 9, 2, 7 | Screen sized text, 18%, 61, 12, 5, 7 | 7 short/lost frame replies (0 flip timeouts) | crc +3 rxerr +4 | temp 45000
